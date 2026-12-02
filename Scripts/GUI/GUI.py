@@ -395,7 +395,7 @@ def _config_entry_cell(body, r, c, label_text, key, value, colspan=1):
     config_entries[key] = entry
 
 
-def _config_option_cell(body, r, c, label_text, values, current, colspan=1, menu_side="right"):
+def _config_option_cell(body, r, c, label_text, values, current, colspan=1, menu_side="right", command=None):
     cell = ctk.CTkFrame(
         body,
         fg_color=BG_CARD,
@@ -427,7 +427,8 @@ def _config_option_cell(body, r, c, label_text, values, current, colspan=1, menu
         button_color=ACCENT,
         button_hover_color=ACCENT_H,
         text_color=TEXT_1,
-        corner_radius=8
+        corner_radius=8,
+        command=command
     ).pack(side=menu_side, padx=10, pady=7)
 
     return var
@@ -785,9 +786,18 @@ PHASE3_CONFIG_DIRS = {
     "Whisper ReTimer": "Whisper ReTimer",
 }
 
+def _engine_has_gpu():
+    try:
+        with open(os.path.join(paths['project_root'], "engine", "engine.json"),
+                  "r", encoding="utf-8") as f:
+            return json.load(f).get("backend", "cpu") != "cpu"
+    except (OSError, json.JSONDecodeError):
+        return False
+
 PHASE3_DETECTORS = [
     ("pyscenedetect", "PySceneDetect"),
     ("transnetv2", "TransNetV2"),
+    ("pyscene+transnet", "PyScene + TransNetV2"),
 ]
 
 
@@ -828,12 +838,22 @@ def mostra_config_phase3():
 
         frame, body, actions = _config_shell("Phase 3 Configuration", nascondi_config_phase3)
 
+        def _check_detector(new_label):
+            if new_label == labels["pyscene+transnet"] and not _engine_has_gpu():
+                messagebox.showwarning(
+                    "GPU required",
+                    "PyScene + TransNetV2 works only with the GPU engine.\n"
+                    "Enable GPU in Options → Engine, or choose another detector."
+                )
+                detector_var.set(labels.get(current, labels["pyscenedetect"]))
+
         detector_var = _config_option_cell(
             body, 0, 0,
             "Scene detection model (use TransNetV2 if PyScene fails shot changes):",
             [label for _, label in PHASE3_DETECTORS],
             labels.get(current, labels["pyscenedetect"]),
-            colspan=2
+            colspan=2,
+            command=_check_detector,
         )
 
         _config_action_buttons(actions, salva_config_phase3, nascondi_config_phase3)
@@ -867,6 +887,14 @@ def salva_config_phase3():
     try:
         label = config_phase3["detector"].get()
         detector = next(key for key, text in PHASE3_DETECTORS if text == label)
+
+        if detector == "pyscene+transnet" and not _engine_has_gpu():
+            messagebox.showwarning(
+                "GPU required",
+                "PyScene + TransNetV2 works only with the GPU engine.\n"
+                "Enable GPU in Options → Engine, or choose another detector."
+            )
+            return
 
         with open(_config_phase3_path(), "w", encoding="utf-8") as f:
             json.dump({"scene_detector": detector}, f, indent=4)
@@ -1147,6 +1175,7 @@ def precompile_modules():
         script_files.append(os.path.join(os.path.dirname(os.path.abspath(__file__)), "GUI.py"))
         script_files.append(os.path.join(paths['project_root'], "Scripts", "Engine", "run_transnet.py"))
         script_files.append(os.path.join(paths['project_root'], "Scripts", "Engine", "run_demucs.py"))
+        script_files.append(os.path.join(paths['project_root'], "Scripts", "Engine", "Phase3PYT.py"))
 
         for module_file in script_files:
             try:

@@ -6,14 +6,16 @@
 import json
 import os
 import subprocess
+import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 PROJECT_ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 ENGINE_PYTHON = os.path.join(PROJECT_ROOT, "engine", "python.exe")
 TRANSNET_RUNNER = os.path.join(HERE, "run_transnet.py")
+PHASE3PYT_RUNNER = os.path.join(HERE, "Phase3PYT.py")
 
 CONFIG_NAME = "Config_Phase3.json"
-DETECTORS = ("pyscenedetect", "transnetv2")
+DETECTORS = ("pyscenedetect", "transnetv2", "pyscene+transnet")
 
 
 def scene_detector(config_dir):
@@ -75,3 +77,25 @@ def run_transnet(video_path, srt_path, output_dir):
     if rc != 0:
         raise RuntimeError(f"TransNetV2 error: run_transnet.py ended with code {rc}. "
                            "Update the engine or use PySceneDetect in the Phase3 configuration.")
+
+def run_phase3pyt(video_path, srt_path, output_dir):
+    if not os.path.isfile(PHASE3PYT_RUNNER):
+        raise RuntimeError("Phase3PYT.py not found in Scripts/Engine/.")
+    print("Scene detector: PyScene + TransNet (Phase3PYT)", flush=True)
+    env = os.environ.copy()
+    env["PYTHONIOENCODING"] = "utf-8"
+    env["PYTHONUNBUFFERED"] = "1"
+    env["AUTOSUB_PHASE3_VIDEO"] = video_path
+    env["AUTOSUB_PHASE3_SRT"] = srt_path
+    env["AUTOSUB_PHASE3_OUTPUT"] = output_dir
+    process = subprocess.Popen(
+        [sys.executable, "-m", "Phase3PYT"],
+        cwd=HERE,
+        stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+        text=True, encoding="utf-8", errors="replace", env=env,
+    )
+    for line in process.stdout:
+        print(line, end="", flush=True)
+    rc = process.wait()
+    if rc != 0:
+        raise RuntimeError(f"Phase3PYT error: exit code {rc}.")

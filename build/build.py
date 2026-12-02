@@ -27,7 +27,7 @@ sys.path.insert(0, str(SCRIPTS / "Engine"))
 import engine_manager as em  # noqa: E402
 
 # File in Scripts\Engine eseguiti da engine\python.exe e non dall'exe: i loro import non vanno nell'exe
-ENGINE_ONLY = {"gpu_probe.py", "run_demucs.py"}
+ENGINE_ONLY = {"gpu_probe.py", "run_demucs.py", "Phase3PYT.py"}
 
 # Moduli della libreria standard inclusi comunque, cosi' una Fase modificata che li usa funziona senza ricompilare l'exe
 STDLIB_EXTRA = [

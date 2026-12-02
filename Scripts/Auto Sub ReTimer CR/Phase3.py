@@ -15,7 +15,7 @@ import sys
 engine_scripts = os.path.join(project_path, "Scripts", "Engine")
 if engine_scripts not in sys.path:
     sys.path.insert(0, engine_scripts)
-from scene_detector import scene_detector, run_transnet, video_is_vfr
+from scene_detector import scene_detector, run_transnet, video_is_vfr, run_phase3pyt
 
 # Funzione per esportare i risultati in formato SRT con precisione al millisecondo
 def export_srt(scene_list, output_path, fps, use_pts=False):
@@ -196,8 +196,12 @@ def main():
     if not os.path.exists(srt_path):
         raise FileNotFoundError("Subtitle SRT file not found.")
 
-    if scene_detector(os.path.dirname(os.path.abspath(__file__))) == "transnetv2":
+    detector = scene_detector(os.path.dirname(os.path.abspath(__file__)))
+    if detector == "transnetv2":
         run_transnet(video_path, srt_path, project_path)
+        return
+    if detector == "pyscene+transnet":
+        run_phase3pyt(video_path, srt_path, project_path)
         return
 
     # Ottiene il frame rate del video

@@ -14,7 +14,7 @@ import sys
 engine_scripts = os.path.join(project_path, "Scripts", "Engine")
 if engine_scripts not in sys.path:
     sys.path.insert(0, engine_scripts)
-from scene_detector import scene_detector, run_transnet, video_is_vfr
+from scene_detector import scene_detector, run_transnet, video_is_vfr, run_phase3pyt
 
 # VERIFICA SE ESISTE LA CARTELLA BATCH
 batch_dir = os.path.join(project_path, "Batch")
@@ -174,8 +174,12 @@ def process_segment(args):
     return segment_scenes if segment_scenes is not None else []
 
 def process_video_scenes(video_path, srt_path, output_dir, episode_dir=None):
-    if scene_detector(os.path.dirname(os.path.abspath(__file__))) == "transnetv2":
+    detector = scene_detector(os.path.dirname(os.path.abspath(__file__)))
+    if detector == "transnetv2":
         run_transnet(video_path, srt_path, output_dir)
+        return
+    if detector == "pyscene+transnet":
+        run_phase3pyt(video_path, srt_path, output_dir)
         return
 
     # Ottiene il frame rate del video
